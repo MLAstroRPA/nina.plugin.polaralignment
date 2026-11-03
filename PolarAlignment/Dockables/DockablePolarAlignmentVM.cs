@@ -17,6 +17,7 @@ using NINA.WPF.Base.ViewModel;
 using Nito.AsyncEx;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Linq;
 using System.Text;
@@ -81,6 +82,60 @@ namespace NINA.Plugins.PolarAlignment.Dockables {
             
             messageBroker.Subscribe(StartAlignmentTopic, this);
             messageBroker.Subscribe(StopAlignmentTopic, this);
+
+            // The dockable instance lives for the whole session, so it follows the settings itself: the
+            // defaults from the plugin options reach the running instance at once instead of only after
+            // N.I.N.A. is restarted.
+            lastDefaultMoveRate = Properties.Settings.Default.DefaultMoveRate;
+            lastDefaultTargetDistance = Properties.Settings.Default.DefaultTargetDistance;
+            lastDefaultSearchRadius = Properties.Settings.Default.DefaultSearchRadius;
+            lastDefaultEastDirection = Properties.Settings.Default.DefaultEastDirection;
+            lastDefaultAlignmentTolerance = Properties.Settings.Default.AlignmentTolerance;
+            Properties.Settings.Default.PropertyChanged += OnSettingsPropertyChanged;
+        }
+
+        private double lastDefaultMoveRate;
+        private int lastDefaultTargetDistance;
+        private double lastDefaultSearchRadius;
+        private bool lastDefaultEastDirection;
+        private double lastDefaultAlignmentTolerance;
+
+        /// <summary>
+        /// Pushes a changed default from the plugin options into the instance this dockable uses, so the
+        /// operator does not have to restart N.I.N.A. to pick up a new default.
+        /// </summary>
+        private void OnSettingsPropertyChanged(object sender, PropertyChangedEventArgs e) {
+            var settings = Properties.Settings.Default;
+            switch (e.PropertyName) {
+                case nameof(settings.AlignmentTolerance):
+                    ApplyDefault(ref lastDefaultAlignmentTolerance, settings.AlignmentTolerance, PolarAlignment.AlignmentTolerance, v => PolarAlignment.AlignmentTolerance = v, "alignment tolerance", "'");
+                    break;
+                case nameof(settings.DefaultMoveRate):
+                    ApplyDefault(ref lastDefaultMoveRate, settings.DefaultMoveRate, PolarAlignment.MoveRate, v => PolarAlignment.MoveRate = v, "move rate", "/s");
+                    break;
+                case nameof(settings.DefaultTargetDistance):
+                    ApplyDefault(ref lastDefaultTargetDistance, settings.DefaultTargetDistance, PolarAlignment.TargetDistance, v => PolarAlignment.TargetDistance = v, "target distance", "°");
+                    break;
+                case nameof(settings.DefaultSearchRadius):
+                    ApplyDefault(ref lastDefaultSearchRadius, settings.DefaultSearchRadius, PolarAlignment.SearchRadius, v => PolarAlignment.SearchRadius = v, "search radius", "°");
+                    break;
+                case nameof(settings.DefaultEastDirection):
+                    ApplyDefault(ref lastDefaultEastDirection, settings.DefaultEastDirection, PolarAlignment.EastDirection, v => PolarAlignment.EastDirection = v, "east direction", "");
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Applies a changed default to the instance this dockable uses, but only when that instance still
+        /// carries the previous default: a value the operator typed into the tool itself is left alone.
+        /// </summary>
+        private void ApplyDefault<T>(ref T lastDefault, T updated, T current, Action<T> apply, string name, string unit) {
+            var carriesTheDefault = EqualityComparer<T>.Default.Equals(current, lastDefault);
+            lastDefault = updated;
+            if (!carriesTheDefault || EqualityComparer<T>.Default.Equals(current, updated)) { return; }
+
+            apply(updated);
+            Logger.Info($"Default {name} changed to {updated}{unit} - the dockable uses it from the next measurement on.");
         }
         
 
@@ -159,6 +214,7 @@ namespace NINA.Plugins.PolarAlignment.Dockables {
         }
 
         public void Dispose() {
+            Properties.Settings.Default.PropertyChanged -= OnSettingsPropertyChanged;
         }
 
         public class DummyService : IWindowService {

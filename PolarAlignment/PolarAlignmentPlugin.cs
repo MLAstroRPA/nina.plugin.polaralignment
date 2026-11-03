@@ -359,7 +359,9 @@ namespace NINA.Plugins.PolarAlignment {
 
         public double DefaultSearchRadius {
             get {
-                return Properties.Settings.Default.DefaultSearchRadius;
+                // Clamped on read as well: settings saved before 2.2.8.1 still hold the old default of 10,
+                // which the instruction has always clamped up to the minimum of 30.
+                return Math.Max(30, Math.Min(180, Properties.Settings.Default.DefaultSearchRadius));
             }
             set {
                 Properties.Settings.Default.DefaultSearchRadius = Math.Max(30, Math.Min(180, value)); ;

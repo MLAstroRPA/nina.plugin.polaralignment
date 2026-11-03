@@ -61,7 +61,7 @@ namespace NINA.Plugins.PolarAlignment.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("10")]
+        [global::System.Configuration.DefaultSettingValueAttribute("30")]
         public double DefaultSearchRadius {
             get {
                 return ((double)(this["DefaultSearchRadius"]));

@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 2.2.8.1
+
+- The defaults from the plugin options (alignment tolerance, move rate, target distance, search radius and east direction) now reach the running instance in the imaging-tab tool as soon as they are changed, instead of only after N.I.N.A. is restarted. A value typed into the tool itself is left alone.
+- The default plate-solve search radius is 30 degrees, the minimum the setting accepts, instead of 10. Stored settings that still hold 10 are read as 30.
+
 ## Version 2.2.8.0
 
 - UPAS: Fixed automatic alignment getting stuck on large azimuth errors while repeatedly adjusting altitude, including when altitude was already close to alignment.
