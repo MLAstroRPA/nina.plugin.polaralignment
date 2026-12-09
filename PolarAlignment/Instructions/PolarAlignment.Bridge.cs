@@ -19,6 +19,14 @@ namespace NINA.Plugins.PolarAlignment.Instructions {
         private string bridgeSessionEndReason = BridgeReason.UserStop;
 
         /// <summary>
+        /// Adds a pointer to the error table of the system in use under an error toast about the controller or its
+        /// hardware: a TPPA toast only carries the reason, the system in use has the details.
+        /// </summary>
+        private static string WithControllerErrorHint(string message) {
+            return message + Environment.NewLine + "Check the error table of the system in use for details.";
+        }
+
+        /// <summary>
         /// Connects the external step the way the other alignment systems are connected before the correction
         /// loop starts: the session is already open, the controller is told that the reference sweep is finished
         /// and its hardware readiness is awaited. The correction itself is then driven by the same correction
@@ -37,8 +45,9 @@ namespace NINA.Plugins.PolarAlignment.Instructions {
 
             Logger.Error($"[Bridge] The controller is gone before the correction: {detail}. The run is cancelled.");
 
-            Notification.ShowError($"{ControllerDisplayCapitalized} stopped answering before the correction started." + Environment.NewLine +
-                                   "Polar alignment is cancelled - check the controller, then run it again.");
+            Notification.ShowError(WithControllerErrorHint(
+                $"{ControllerDisplayCapitalized} stopped answering before the correction started." + Environment.NewLine +
+                "Polar alignment is cancelled - check the controller, then run it again."));
 
             return new OperationCanceledException("The controller stopped answering before the correction.");
         }
@@ -97,10 +106,10 @@ namespace NINA.Plugins.PolarAlignment.Instructions {
                                        new BridgeSessionEndedPayload { Detail = failureDetail },
                                        CancellationToken.None);
 
-                Notification.ShowError(
+                Notification.ShowError(WithControllerErrorHint(
                     $"{ControllerDisplayCapitalized} system is assigned through the broker but could not connect to the alignment hardware." + Environment.NewLine +
                     (string.IsNullOrWhiteSpace(failureDetail) ? string.Empty : failureDetail + Environment.NewLine) +
-                    "Polar alignment is cancelled.");
+                    "Polar alignment is cancelled."));
                 throw new OperationCanceledException("The controller could not connect to the alignment hardware.");
             }
 
@@ -202,8 +211,9 @@ namespace NINA.Plugins.PolarAlignment.Instructions {
 
             Logger.Error($"[Bridge] The run ended before the reference frames: {detail}.");
 
-            return $"{ControllerDisplayCapitalized} did not become ready before the reference frames ({detail})." + Environment.NewLine +
-                   "Check the controller, then run the polar alignment again.";
+            return WithControllerErrorHint(
+                $"{ControllerDisplayCapitalized} did not become ready before the reference frames ({detail})." + Environment.NewLine +
+                "Check the controller, then run the polar alignment again.");
         }
 
         /// <summary>
@@ -226,8 +236,6 @@ namespace NINA.Plugins.PolarAlignment.Instructions {
             await session.EndAsync(BridgeReason.Completed, true, BuildSessionEndedDetail(measurement), CancellationToken.None);
 
             Logger.Info($"[Bridge] {ControllerDisplayCapitalized} confirmed the alignment within tolerance {AlignmentTolerance}'. Session completed.");
-            // Older toasts are closed first, so the result is the one the operator really reads.
-            Notification.CloseAll();
             Notification.ShowInformation(
                 "AUTO PA COMPLETED!" + Environment.NewLine +
                 "Total Error is below alignment tolerance." + Environment.NewLine +
@@ -420,9 +428,9 @@ namespace NINA.Plugins.PolarAlignment.Instructions {
             if (e == null) { return; }
 
             if (e.ControllerStoppedAnswering) {
-                Notification.ShowError(
+                Notification.ShowError(WithControllerErrorHint(
                     $"{ControllerDisplayCapitalized} stopped answering." + Environment.NewLine +
-                    "Polar alignment is cancelled: the controller drives the alignment hardware and cannot confirm that it stopped.");
+                    "Polar alignment is cancelled: the controller drives the alignment hardware and cannot confirm that it stopped."));
                 return;
             }
 
@@ -433,7 +441,7 @@ namespace NINA.Plugins.PolarAlignment.Instructions {
                           (string.IsNullOrWhiteSpace(e.Note) ? string.Empty : Environment.NewLine + e.Note);
 
             if (e.IsFault || IsHardwareFailureReason(e.Reason)) {
-                Notification.ShowError(message);
+                Notification.ShowError(WithControllerErrorHint(message));
             } else {
                 Notification.ShowWarning(message, TimeSpan.FromMinutes(1));
             }

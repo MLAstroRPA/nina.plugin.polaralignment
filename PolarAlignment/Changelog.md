@@ -2,6 +2,8 @@
 
 ## Version 2.2.8.1
 
+- External controller: when the controller confirms the alignment, the "AUTO PA COMPLETED!" notification is shown without closing the notifications already on screen first. Closing them used to fail the instruction and hide the completion notification when a notification was still open, although the alignment was done.
+- External controller: an error notification about the controller or its hardware now ends with a pointer to the error table of the system in use, where the details are.
 - The defaults from the plugin options (alignment tolerance, move rate, target distance, search radius and east direction) now reach the running instance in the imaging-tab tool as soon as they are changed, instead of only after N.I.N.A. is restarted. A value typed into the tool itself is left alone.
 - The default plate-solve search radius is 30 degrees, the minimum the setting accepts, instead of 10. Stored settings that still hold 10 are read as 30.
 
